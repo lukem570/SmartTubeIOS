@@ -8,6 +8,7 @@ extension AuthService {
     func fetchUserInfo() async throws {
         authLog.notice("fetchUserInfo() — calling validAccessToken()")
         let token = try await validAccessToken()
+        let account = refreshToken
         authLog.notice("fetchUserInfo() — token len=\(token.count), calling InnerTube accounts_list API")
         // Android methodology: POST to www.youtube.com/youtubei/v1/account/accounts_list
         // with TV client context + accountReadMask. Mirrors AuthApi.java @POST accounts_list
@@ -35,6 +36,8 @@ extension AuthService {
         let (data, response) = try await URLSession.shared.data(for: req)
         let statusCode = (response as? HTTPURLResponse)?.statusCode ?? 0
         authLog.notice("fetchUserInfo() — HTTP \(statusCode)")
+        // Another account may have become active while the request was running.
+        guard refreshToken == account else { return }
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             authLog.error("fetchUserInfo() — JSON parse failed")
             return

@@ -70,8 +70,7 @@ public struct SignInView: View {
             }
         }
         #endif
-        .onChange(of: auth.isSignedIn) { _, signedIn in
-            guard signedIn else { return }
+        .onChange(of: auth.completedSignIns) { _, _ in
             #if os(iOS)
             webSession.cancel()
             #endif
@@ -111,9 +110,7 @@ public struct SignInView: View {
             if hasError == 1 { showError = true }
         }
         .task { await auth.beginSignIn() }
-        .onChange(of: auth.isSignedIn) { _, signedIn in
-            if signedIn { dismiss() }
-        }
+        .onChange(of: auth.completedSignIns) { _, _ in dismiss() }
     }
 
     private var tvLoadingView: some View {

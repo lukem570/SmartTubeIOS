@@ -36,6 +36,8 @@ extension AuthService {
             return
         }
 
+        // Results are dropped if another account becomes active meanwhile.
+        let account = refreshToken
         authLog.notice("[cookies] Fetching YouTube web session cookies for SAPISIDHASH auth")
 
         // gaiaId extraction: tokeninfo returns `sub` (numeric Gaia ID) when `openid` scope is
@@ -44,6 +46,7 @@ extension AuthService {
         if let infoURL = URL(string: "https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=\(token)"),
             let (infoData, _) = try? await URLSession.shared.data(from: infoURL)
         {
+            guard refreshToken == account else { return }
             // Extract gaiaId from `sub` claim (only present when openid scope is in token)
             if let infoJSON = try? JSONSerialization.jsonObject(with: infoData) as? [String: Any],
                 let sub = infoJSON["sub"] as? String, !sub.isEmpty
@@ -106,6 +109,7 @@ extension AuthService {
             return
         }
 
+        guard refreshToken == account else { return }
         authLog.notice("[cookies] ✅ SAPISID obtained — WEB_CREATOR SAPISIDHASH auth enabled")
         sapisid = sapisidCookie.value
         // Persist to Keychain so it survives app restarts — no re-fetch needed on next launch.
@@ -123,6 +127,7 @@ extension AuthService {
     ///
     /// Reference: chromium/src/google_apis/gaia/gaia_auth_fetcher.cc StartOAuthMultilogin()
     private func fetchSAPISIDViaMultilogin(token: String) async {
+        let account = refreshToken
         guard
             let url = URL(string: "https://accounts.google.com/oauth/multilogin?source=ChromiumBrowser&reuseCookies=0")
         else { return }
@@ -174,6 +179,7 @@ extension AuthService {
             return
         }
 
+        guard refreshToken == account else { return }
         authLog.notice("[cookies] ✅ SAPISID obtained via Multilogin — WEB_CREATOR SAPISIDHASH auth enabled")
         sapisid = value
         Task { await tokenManager.setSAPISID(value) }
