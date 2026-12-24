@@ -94,6 +94,7 @@ private struct SettingsPageForm<Content: View>: View {
         #if os(macOS)
         .formStyle(.grouped)
         #endif
+        .pageBackground(grouped: true)
         .sheet(isPresented: $showInfo) { SettingsPageInfoView(page: page) }
         .navigationTitle(page.title)
         #if os(iOS)

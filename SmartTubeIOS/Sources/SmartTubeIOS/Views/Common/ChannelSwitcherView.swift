@@ -40,6 +40,7 @@ struct ChannelSwitcherView: View {
                 }
             }
         }
+        .pageBackground(grouped: true)
         .navigationTitle("Channel")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
